@@ -1,121 +1,70 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
   }
 }
 
-/* body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-} */
-
-body {
-  /* Color tokens untuk theme sederhana: gelap & terang */
-  --bg-dark: #020617; /* slate-950 */
-  --bg-light: #f7fbff; /* very light */
-  --fg-dark: #e2e8f0; /* slate-200 */
-  --fg-light: #0f1724; /* slate-900 */
-  --accent: #6ee7b7; /* subtle mint accent */
-  --muted: #94a3b8;
-
-  background-color: var(--bg-dark);
-  color: var(--fg-dark);
-  transition: background-color 220ms ease, color 220ms ease;
-}
-
-/* Animations utilities (simple, small & performant) */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.fade-in {
-  animation: fadeIn 420ms cubic-bezier(.2,.9,.2,1) both;
-}
-.slide-up {
-  animation: slideUp 420ms cubic-bezier(.2,.9,.2,1) both;
-}
-
-/* Subtle hover glow for futuristic feel */
-.frost-glow:hover {
-  box-shadow: 0 6px 18px rgba(46, 204, 175, 0.06), inset 0 1px 0 rgba(255,255,255,0.02);
-  transform: translateY(-2px);
-  transition: transform 180ms ease, box-shadow 180ms ease;
-}
-
-/* Accessibility: respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
-  .fade-in, .slide-up { animation: none !important; }
+  html {
+    scroll-behavior: auto;
+  }
 }
 
-
-/* ATURAN KHUSUS PRINT */
 @media print {
-  /* Sembunyikan elemen yang mengganggu */
+
   nav,
-  button,
+  header,
   footer,
   .print\:hidden {
     display: none !important;
   }
 
-  /* Reset warna background jadi putih & teks jadi hitam */
-  body,
-  main,
-  section,
-  div,
-  h1,
-  h2,
-  h3,
-  p,
-  span {
-    background-color: white !important;
-    color: black !important;
-    text-shadow: none !important;
-    box-shadow: none !important;
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
   }
 
-  /* Paksa background elemen kartu agar ada border tipis saja */
-  .bg-slate-900,
-  .bg-slate-950,
-  .bg-slate-800 {
-    background-color: white !important;
-    border-color: #e2e8f0 !important;
-    /* slate-200 */
-    color: black !important;
-  }
-
-  /* Rapikan Link agar tidak biru menyala */
   a {
-    color: black !important;
+    color: #0f172a !important;
     text-decoration: none !important;
   }
 
-  /* Pastikan halaman tidak terpotong jelek di tengah kartu */
   .break-inside-avoid {
     break-inside: avoid;
   }

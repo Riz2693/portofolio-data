@@ -5,7 +5,7 @@ export const profil = {
     nama: "Muhammad Faris Akbar",
     peran: "Data & AI Enthusiast",
     deskripsi:
-        "Hi, Saya Muhammad Faris Akbar, lulusan Teknik Informatika dari Universitas Ahmad Dahlan dengan IPK 3.77. Memiliki minat yang besar dalam bidang data dan AI. Pengalaman saya mencakup peran sebagai Data Analyst Intern di Narasio Data, Asisten Dosen dan Asisten Penelitian di Universitas Ahmad Dahlan, serta Machine Learning Engineer Intern di Bangkit Academy. Saya juga aktif dalam berbagai project yang memanfaatkan teknologi AI dan data untuk memberikan solusi inovatif. Dengan latar belakang akademis yang kuat dan pengalaman praktis yang beragam, saya siap untuk terus berkembang dan memberikan kontribusi dalam dunia data dan AI.",
+        `Hi, Salam kenal. Panggil saja Faris, saya memiliki minat yang besar dalam bidang Data dan AI khususnya Data Science. Akan tetapi saya tetap terbuka untuk posisi di bidang serupa seperti Data Analysis, Data Engineering, Machine Learning Engineer, dan AI Engineering. Jika anda tertarik dengan profil saya, feel free untuk Connect via Linkedin, atau jika ingin lebih personal dapat menghubungi saya via whatsapp ya.`,
     kontak: {
         email: "mfarfaris@gmail.com",
         linkedin: "https://www.linkedin.com/in/m-faris-akbar-/",

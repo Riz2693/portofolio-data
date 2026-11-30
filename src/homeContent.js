@@ -1,6 +1,6 @@
 export const homeContent = {
   profileDescription:
-    "Hi, I am Muhammad Faris Akbar, an Informatics Engineering graduate from Universitas Ahmad Dahlan with a GPA of 3.77. I am deeply interested in data and AI. My experience includes working as a Data Analyst Intern at Narasio Data, a Teaching Assistant and Research Assistant at Universitas Ahmad Dahlan, and a Machine Learning Engineer Intern at Bangkit Academy. I also actively build projects that use AI and data technologies to create innovative solutions. With a strong academic background and diverse practical experience, I am ready to keep growing and contribute to the data and AI field.",
+    "Hi, nice to meet you. You can call me Faris. I have a strong interest in data and AI, particularly data science. However, I’m also open to roles in related fields such as data analysis, data engineering, machine learning engineering, and AI engineering. If you’re interested in my profile, feel free to connect with me on LinkedIn, or if you’d prefer a more personal conversation, you can reach out to me on WhatsApp.",
   experiences: {
     1: {
       summary:

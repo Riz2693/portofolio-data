@@ -5,7 +5,7 @@ export const profil = {
     nama: "Muhammad Faris Akbar",
     peran: "Data & AI Enthusiast",
     deskripsi:
-        `Hi, Salam kenal. Panggil saja Faris, saya memiliki minat yang besar dalam bidang Data dan AI khususnya Data Science. Akan tetapi saya tetap terbuka untuk posisi di bidang serupa seperti Data Analysis, Data Engineering, Machine Learning Engineer, dan AI Engineering. Jika anda tertarik dengan profil saya, feel free untuk Connect via Linkedin, atau jika ingin lebih personal dapat menghubungi saya via whatsapp ya.`,
+        "Hi, Salam kenal. Panggil saja Faris, saya memiliki minat yang besar dalam bidang Data dan AI khususnya Data Science. Akan tetapi saya tetap terbuka untuk posisi di bidang serupa seperti Data Analysis, Data Engineering, Machine Learning Engineer, dan AI Engineering. Jika anda tertarik dengan profil saya, feel free untuk Connect via Linkedin, atau jika ingin lebih personal dapat menghubungi saya via whatsapp ya.",
     kontak: {
         email: "mfarfaris@gmail.com",
         linkedin: "https://www.linkedin.com/in/m-faris-akbar-/",

@@ -1,1020 +1,1061 @@
-// src/app/page.js
 "use client";
 
-import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import {
+import { useState, useRef, useEffect } from "react";
+import
+{
+  ArrowUpRight,
+  Download,
+  Mail,
+  Phone,
+  Copy,
+  Check,
+  ExternalLink,
+} from "lucide-react";
+import { FaGithub, FaLinkedin } from "react-icons/fa";
+import { AnimatePresence, motion } from "motion/react";
+import
+{
   profil,
   projects,
   pengalaman,
+  volunteer,
   pendidikan,
   sertifikasi,
-  volunteer,
   techStack,
   pelatihan,
 } from "../data";
-
-// Tambahan Phone untuk WhatsApp & Send untuk Form Kontak
-import {
-  ArrowRight,
-  Briefcase,
-  GraduationCap,
-  Award,
-  ExternalLink,
-  Download,
-  Mail,
-  HeartHandshake,
-  Code2,
-  User,
-  Folder,
-  LayoutGrid,
-  Phone,
-  Send,
-  MessageSquare,
-} from "lucide-react";
-
-import { FaGithub, FaLinkedinIn } from "react-icons/fa";
-
-import ChatWidget from "../components/ChatWidget";
-
-import PrintButton from "../components/PrintButton";
-import useIsMobile from "../hooks/useIsMobile";
-import CertificationThumbnail from "../components/CertificationThumbnail";
-import { useI18n } from "../i18n";
+import enProjects from "../data_en";
 import { homeContent } from "../homeContent";
-import projectTranslations from "../data_en";
+import { useI18n } from "../i18n";
+import ChatWidget from "../components/ChatWidget";
+import PrintButton from "../components/PrintButton";
+import CertificationThumbnail from "../components/CertificationThumbnail";
+import
+{
+  FadeInView,
+  InteractiveCard,
+  EASE_OUT_EXPO,
+  CARD_SPRING,
+} from "../components/MotionPrimitives";
 
-export default function Home() {
-  const componentRef = useRef();
-  const isMobile = useIsMobile();
-  const { t, lang } = useI18n();
+const HERO_IMAGES = [
+  "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=2000&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=2000&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2000&auto=format&fit=crop",
+];
 
-  // --- LOGIC CONTACT FORM (RESEND) ---
-  const [formData, setFormData] = useState({ nama: "", email: "", pesan: "" });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState(null); // 'success' atau 'error'
+const PROJECT_CATEGORIES = [
+  "Semua",
+  "End-to-End Project",
+  "Data Engineering",
+  "Data Science",
+  "ML/DL Model",
+  "Publikasi",
+  "Dashboard",
+  "Web Development",
+];
 
-  const handleContactSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setSubmitStatus(null);
+const CERT_CATEGORIES = [
+  "Semua",
+  "Sertifikat Internasional",
+  "Sertifikat Nasional",
+  "Sertifikat Course & Specialization",
+  "Sertifikat Kelulusan",
+];
 
-    try {
-      const res = await fetch("/api/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
+function FilterTabs ( { items, active, onChange, layoutGroup, translateLabel } )
+{
+  return (
+    <div role="tablist" className="mt-6 flex flex-wrap gap-2 print:hidden">
+      { items.map( ( item ) =>
+      {
+        const isActive = active === item;
+        return (
+          <button
+            key={ item }
+            type="button"
+            role="tab"
+            aria-selected={ isActive }
+            onClick={ () => onChange( item ) }
+            className={ `relative h-8 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 ${ isActive
+              ? "border-slate-900 text-white dark:border-slate-100 dark:text-slate-950"
+              : "border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800"
+              }` }
+          >
+            { isActive && (
+              <motion.span
+                layoutId={ layoutGroup }
+                transition={ CARD_SPRING }
+                className="absolute inset-0 -z-0 rounded-[7px] bg-slate-900 dark:bg-slate-100"
+              />
+            ) }
+            <span className="relative z-10">{ translateLabel( item ) }</span>
+          </button>
+        );
+      } ) }
+    </div>
+  );
+}
 
-      if (res.ok) {
-        setSubmitStatus("success");
-        setFormData({ nama: "", email: "", pesan: "" }); // Kosongkan form
-      } else {
-        setSubmitStatus("error");
-      }
-    } catch (error) {
-      console.error(error);
-      setSubmitStatus("error");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+export default function Home ()
+{
+  const componentRef = useRef( null );
+  const { t, lang, translateLabel } = useI18n();
 
-  // --- LOGIC SLIDESHOW HERO SECTION ---
-  const [currentHeroImage, setCurrentHeroImage] = useState(0);
-  const heroImages = [
-    "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=2000&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=2000&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2000&auto=format&fit=crop",
-  ];
+  const [ heroIndex, setHeroIndex ] = useState( 0 );
+  const [ activeProjectFilter, setActiveProjectFilter ] = useState( "Semua" );
+  const [ activeTechFilter, setActiveTechFilter ] = useState( "Semua" );
+  const [ activeCertFilter, setActiveCertFilter ] = useState( "Semua" );
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentHeroImage((prev) => (prev + 1) % heroImages.length);
-    }, 9000);
-    return () => clearInterval(interval);
-  }, [heroImages.length]);
+  const [ copiedEmail, setCopiedEmail ] = useState( false );
+  const [ formData, setFormData ] = useState( { nama: "", email: "", pesan: "" } );
+  const [ isSubmitting, setIsSubmitting ] = useState( false );
+  const [ submitStatus, setSubmitStatus ] = useState( null );
 
-  // --- LOGIC FILTER PROJECT ---
-  const [activeProjectFilter, setActiveProjectFilter] = useState("Semua");
-
-  const allProjectCategories = [
-    "Semua",
-    "End-to-End Project",
-    "Data Science",
-    "Data Engineering",
-    "Data Analysis",
-    "Dashboard",
-    "Publikasi",
-    "ML/DL Model",
-    "Web Development",
-    "Mobile App",
-    // ...new Set((projects || []).flatMap((p) => p.kategori)),
-  ];
+  useEffect( () =>
+  {
+    const timer = window.setInterval( () =>
+    {
+      setHeroIndex( ( prev ) => ( prev + 1 ) % HERO_IMAGES.length );
+    }, 8000 );
+    return () => window.clearInterval( timer );
+  }, [] );
 
   const filteredProjects =
     activeProjectFilter === "Semua"
       ? projects || []
-      : (projects || []).filter((p) =>
-        p.kategori.includes(activeProjectFilter),
+      : ( projects || [] ).filter( ( p ) =>
+        ( p.kategori || [] ).filter( Boolean ).includes( activeProjectFilter ),
       );
+  const featuredProjects = filteredProjects.slice( 0, 6 );
 
-  const homepageProjects = filteredProjects.slice(0, isMobile ? 4 : 6);
-
-  // --- LOGIC FILTER TECH STACK ---
-  const [activeTechFilter, setActiveTechFilter] = useState("Semua");
-  const allTechCategories = [
-    "Semua",
-    ...(techStack || []).map((t) => t.kategori),
-  ];
-
-  const visibleDisplayedSkills =
+  const techCategories = [ "Semua", ...( techStack || [] ).map( ( g ) => g.kategori ) ];
+  const visibleTechGroups =
     activeTechFilter === "Semua"
-      ? (techStack || []).flatMap((t) => t.skills)
-      : (techStack || []).find((t) => t.kategori === activeTechFilter)
-        ?.skills || [];
-
-  // --- LOGIC FILTER SERTIFIKASI ---
-  const [activeCertFilter, setActiveCertFilter] = useState("Semua");
-  const certCategories = [
-    "Semua",
-    "Sertifikat Internasional",
-    "Sertifikat Nasional",
-    "Sertifikat Course & Specialization",
-    "Sertifikat Kelulusan",
-  ];
+      ? techStack || []
+      : ( techStack || [] ).filter( ( g ) => g.kategori === activeTechFilter );
 
   const filteredCerts =
     activeCertFilter === "Semua"
       ? sertifikasi || []
-      : (sertifikasi || []).filter((s) => s.kategori === activeCertFilter);
+      : ( sertifikasi || [] ).filter( ( c ) => c.kategori === activeCertFilter );
+  const featuredCerts = filteredCerts.slice( 0, 6 );
 
-  const homepageCerts = filteredCerts.slice(0, isMobile ? 4 : 6); // Tampilkan 3 jika mobile 6 jika desktop
-
-  // --- MENGHITUNG LAMA PENGALAMAN (Ringkasan) ---
-  const totalPengalaman = pengalaman ? pengalaman.length : 0;
-  const totalProject = projects ? projects.length : 0;
-  const totalSertifikat = sertifikasi ? sertifikasi.length : 0;
-  const profileDescription =
-    lang === "en" ? homeContent.profileDescription : profil?.deskripsi;
-
-  const translateTechCategory = (kategori) => {
-    if (lang !== "en") return kategori;
-    if (kategori === "Bahasa Pemrograman") return "Programming Languages";
-    return kategori;
+  const handleCopyEmail = async () =>
+  {
+    try
+    {
+      await navigator.clipboard.writeText( profil.kontak.email );
+      setCopiedEmail( true );
+      window.setTimeout( () => setCopiedEmail( false ), 1800 );
+    } catch { }
   };
 
-  const translateExperienceType = (tipe) => {
-    if (lang !== "en") return tipe;
-    if (tipe === "Magang") return "Internship";
-    if (tipe === "Kontrak") return "Contract";
-    if (tipe === "Paruh Waktu") return "Part-Time";
-    if (tipe === "Kerja") return "Work";
-    return tipe;
+  const handleSubmit = async ( e ) =>
+  {
+    e.preventDefault();
+    setIsSubmitting( true );
+    setSubmitStatus( null );
+    try
+    {
+      const res = await fetch( "/api/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify( formData ),
+      } );
+      if ( !res.ok ) throw new Error( "Failed" );
+      setSubmitStatus( "success" );
+      setFormData( { nama: "", email: "", pesan: "" } );
+    } catch
+    {
+      setSubmitStatus( "error" );
+    } finally
+    {
+      setIsSubmitting( false );
+    }
   };
 
-  const translateCertCategory = (kategori) => {
-    if (lang !== "en") return kategori;
-    if (kategori === "Sertifikat Internasional") return "International Certificate";
-    if (kategori === "Sertifikat Nasional") return "National Certificate";
-    if (kategori === "Sertifikat Course & Specialization") return "Course & Specialization Certificate";
-    if (kategori === "Sertifikat Kelulusan") return "Graduation Certificate";
-    return kategori;
-  };
+  const bioText =
+    lang === "en" ? homeContent.profileDescription : profil.deskripsi;
 
   return (
-    <div className="bg-slate-50 dark:bg-slate-950 min-h-screen transition-colors text-slate-900 dark:text-slate-200 font-sans">
-      <main
-        ref={componentRef}
-        className="pb-8.5 selection:bg-blue-500 selection:text-white print:pb-0"
-      >
-        {/* ================= 0. HERO SECTION (FULL SCREEN) ================= */}
-        <section className="relative flex flex-col items-center justify-center min-h-screen w-full px-4 text-center overflow-hidden print:min-h-0 print:py-10">
-          <div className="absolute inset-0 w-full h-full z-0 print:hidden bg-slate-900">
-            {heroImages.map((src, idx) => (
-              <Image
-                key={idx}
-                src={src}
-                alt={`Hero Background ${idx + 1}`}
-                fill
-                sizes="100vw"
-                priority={idx === 0}
-                unoptimized
-                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out ${idx === currentHeroImage ? "opacity-100" : "opacity-0"
-                  }`}
-              />
-            ))}
-            <div className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/70 backdrop-blur-[2px] z-10"></div>
-          </div>
-
-          <div className="relative z-20 flex flex-col items-center pt-16">
-            <h1 className="text-4xl md:text-5xl lg:text-7xl font-bold mb-4 tracking-tight text-white print:text-black drop-shadow-lg">
-              {lang === "en" ? "Welcome To My" : "Welcome To My"}{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 print:text-blue-700 print:bg-none">
-                {/* {profil?.nama || "Nama Anda"} */} {lang === "en" ? "Portfolio" : "Portfolio"}
-              </span>
-            </h1>
-            <p className="text-base md:text-lg lg:text-xl mb-8 text-slate-200 dark:text-slate-300 font-medium print:text-slate-600 max-w-2xl drop-shadow-md">
-              {/* {profil?.peran || "Peranan Anda"} */}
-              Muhammad Faris Akbar
-            </p>
-
-            <div className="flex flex-wrap gap-3 md:gap-4 justify-center print:hidden">
-              {profil?.cvFile && (
-                <a
-                  href={profil.cvFile}
-                  download
-                  className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-6 py-2.5 md:py-3 rounded-full transition font-semibold text-xs md:text-sm shadow-lg"
-                >
-                  <Download size={18} /> {t("downloadCv")}
-                </a>
-              )}
-              <PrintButton contentRef={componentRef} />
-              <div className="flex gap-2">
-                {profil?.kontak?.github && (
-                  <a
-                    href={profil.kontak.github}
-                    target="_blank"
-                    className="p-2.5 md:p-3 bg-white/10 border border-white/20 backdrop-blur-md rounded-full hover:bg-white/20 text-white transition shadow-lg"
-                  >
-                    <FaGithub size={18} />
-                  </a>
-                )}
-                {profil?.kontak?.linkedin && (
-                  <a
-                    href={profil.kontak.linkedin}
-                    target="_blank"
-                    className="p-2.5 md:p-3 bg-white/10 border border-white/20 backdrop-blur-md rounded-full hover:bg-white/20 text-white transition shadow-lg"
-                  >
-                    <FaLinkedinIn size={18} />
-                  </a>
-                )}
-                {profil?.kontak?.email && (
-                  <a
-                    href={`mailto:${profil.kontak.email}`}
-                    className="p-2.5 md:p-3 bg-white/10 border border-white/20 backdrop-blur-md rounded-full hover:bg-white/20 text-white transition shadow-lg"
-                  >
-                    <Mail size={18} />
-                  </a>
-                )}
-                {/* TOMBOL WHATSAPP BARU */}
-                {profil?.kontak?.whatsapp && (
-                  <a
-                    href={profil.kontak.whatsapp}
-                    target="_blank"
-                    className="p-2.5 md:p-3 bg-white/10 border border-white/20 backdrop-blur-md rounded-full hover:bg-white/20 text-white transition shadow-lg"
-                  >
-                    <Phone size={18} />
-                  </a>
-                )}
-              </div>
-            </div>
-
-            <div className="hidden print:block mt-4 text-slate-600 text-xs">
-              {/* Teks kontak di print */}
-              <p>
-                {profil?.kontak?.email} • {profil?.kontak?.whatsapp} •{" "}
-                {profil?.kontak?.linkedin}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= 1. ABOUT ME & SUMMARY SECTION ================= */}
+    <div className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <main ref={ componentRef }>
+        {/* ================= 1. HERO WITH BACKGROUND PHOTOGRAPHY ================= */ }
         <section
           id="about"
-          className="py-12 md:py-16 px-4 max-w-7xl mx-auto print:py-6"
+          className="relative overflow-hidden border-b border-slate-200 dark:border-slate-800"
         >
-          <div className="flex items-center justify-start gap-3 mb-6 md:mb-8 print:mb-4">
-            <div className="p-2.5 bg-teal-100 dark:bg-teal-900/30 rounded-xl text-teal-600 dark:text-teal-400 print:hidden">
-              <User size={20} />
-            </div>
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white print:text-black">
-              {lang === "en" ? "About Me" : "Tentang Saya"}
-            </h2>
+          {/* Background Image Slideshow */ }
+          <div className="pointer-events-none absolute inset-0 z-0 print:hidden">
+            <AnimatePresence mode="sync">
+              <motion.div
+                key={ heroIndex }
+                initial={ { opacity: 0, scale: 1.04 } }
+                animate={ { opacity: 1, scale: 1 } }
+                exit={ { opacity: 0 } }
+                transition={ { duration: 1.1, ease: EASE_OUT_EXPO } }
+                className="absolute inset-0"
+              >
+                <Image
+                  src={ HERO_IMAGES[ heroIndex ] }
+                  alt=""
+                  fill
+                  priority={ heroIndex === 0 }
+                  sizes="100vw"
+                  unoptimized
+                  className="object-cover"
+                />
+              </motion.div>
+            </AnimatePresence>
+            {/* Scrim adaptif untuk Light Mode dan Dark Mode */ }
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-50/88 via-slate-50/82 to-slate-50 dark:from-slate-950/82 dark:via-slate-950/78 dark:to-slate-950" />
           </div>
 
-          <div className="flex flex-col gap-5 md:gap-6">
-            {/* ATAS: Deskripsi Diri (1 Section Penuh Persegi Panjang) */}
-            <div className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm print:bg-transparent print:border-none print:p-0 w-full">
-              {profileDescription ? (
-                <p className="text-sm md:text-base text-slate-700 dark:text-slate-300 leading-relaxed text-justify print:text-black">
-                  {profileDescription}
-                </p>
-              ) : (
-                <div className="flex items-center justify-center w-full min-h-[100px]">
-                  <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center print:text-left">
-                    {t("profileSummaryMissing")}
+          <div className="relative z-10 mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
+              <div className="lg:col-span-7">
+                <motion.p
+                  initial={ { opacity: 0, y: 12 } }
+                  animate={ { opacity: 1, y: 0 } }
+                  transition={ { duration: 0.45, delay: 0.04, ease: EASE_OUT_EXPO } }
+                  className="inline-flex items-center rounded-md border border-blue-200 bg-white/90 px-2.5 py-1 font-mono text-xs font-medium text-blue-700 dark:border-blue-900 dark:bg-slate-900/90 dark:text-blue-400"
+                >
+                  { lang === "en"
+                    ? "Data Engineering · Machine Learning · Analytics"
+                    : "Data Engineering · Machine Learning · Analitik" }
+                </motion.p>
+
+                <motion.h1
+                  initial={ { opacity: 0, y: 14 } }
+                  animate={ { opacity: 1, y: 0 } }
+                  transition={ { duration: 0.5, delay: 0.12, ease: EASE_OUT_EXPO } }
+                  className="mt-4 text-4xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-5xl"
+                >
+                  { profil.nama }
+                </motion.h1>
+
+                <motion.p
+                  initial={ { opacity: 0, y: 14 } }
+                  animate={ { opacity: 1, y: 0 } }
+                  transition={ { duration: 0.5, delay: 0.2, ease: EASE_OUT_EXPO } }
+                  className="mt-5 max-w-[62ch] text-base leading-relaxed text-slate-700 dark:text-slate-300 sm:text-lg"
+                >
+                  { bioText || t( "profileSummaryMissing" ) }
+                </motion.p>
+
+                {/* Primary & Secondary Bordered Actions */ }
+                <motion.div
+                  initial={ { opacity: 0, y: 14 } }
+                  animate={ { opacity: 1, y: 0 } }
+                  transition={ { duration: 0.5, delay: 0.28, ease: EASE_OUT_EXPO } }
+                  className="mt-8 flex flex-wrap items-center gap-3 print:hidden"
+                >
+                  <motion.a
+                    href={ profil.cvFile }
+                    download
+                    whileTap={ { scale: 0.98 } }
+                    transition={ CARD_SPRING }
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-blue-700 bg-blue-700 pl-3.5 pr-4 text-sm font-medium text-white shadow-xs hover:bg-blue-800 dark:border-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500"
+                  >
+                    <Download className="size-4" strokeWidth={ 1.75 } />
+                    <span>{ t( "downloadCv" ) }</span>
+                  </motion.a>
+
+                  <PrintButton
+                    contentRef={ componentRef }
+                    label={ lang === "en" ? "Export Portfolio PDF" : "Simpan PDF" }
+                  />
+
+                  <a
+                    href="#contact"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white pl-4 pr-3.5 text-sm font-medium text-slate-900 shadow-xs transition-colors duration-150 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-800"
+                  >
+                    <span>{ t( "navContact" ) }</span>
+                    <ArrowUpRight className="size-4 text-slate-500 dark:text-slate-400" strokeWidth={ 1.75 } />
+                  </a>
+                </motion.div>
+
+                {/* Direct Social Buttons (All Bordered) */ }
+                <motion.div
+                  initial={ { opacity: 0, y: 14 } }
+                  animate={ { opacity: 1, y: 0 } }
+                  transition={ { duration: 0.5, delay: 0.36, ease: EASE_OUT_EXPO } }
+                  className="mt-7 flex flex-wrap items-center gap-2 border-t border-slate-200/80 pt-5 dark:border-slate-800"
+                >
+                  <a
+                    href={ profil.kontak.linkedin }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white/90 pl-3 pr-3.5 text-xs font-medium text-slate-800 transition-colors duration-150 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                  >
+                    <FaLinkedin className="size-3.5" />
+                    <span>LinkedIn</span>
+                  </a>
+                  <a
+                    href={ profil.kontak.github }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white/90 pl-3 pr-3.5 text-xs font-medium text-slate-800 transition-colors duration-150 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                  >
+                    <FaGithub className="size-3.5" />
+                    <span>GitHub</span>
+                  </a>
+                  <a
+                    href={ `mailto:${ profil.kontak.email }` }
+                    className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white/90 pl-3 pr-3.5 text-xs font-medium text-slate-800 transition-colors duration-150 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                  >
+                    <Mail className="size-3.5" strokeWidth={ 1.75 } />
+                    <span>{ profil.kontak.email }</span>
+                  </a>
+                  <a
+                    href={ profil.kontak.whatsapp }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white/90 pl-3 pr-3.5 text-xs font-medium text-slate-800 transition-colors duration-150 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                  >
+                    <Phone className="size-3.5" strokeWidth={ 1.75 } />
+                    <span>WhatsApp</span>
+                  </a>
+                </motion.div>
+              </div>
+
+              {/* Candidate Snapshot Dossier (Solid Elevated Card) */ }
+              <motion.aside
+                initial={ { opacity: 0, y: 18 } }
+                animate={ { opacity: 1, y: 0 } }
+                transition={ { duration: 0.55, delay: 0.24, ease: EASE_OUT_EXPO } }
+                className="rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_10px_28px_rgba(15,23,42,0.06)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-[0_12px_32px_rgba(0,0,0,0.4)] lg:col-span-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    { lang === "en" ? "Candidate Snapshot" : "Ringkasan Kandidat" }
+                  </h2>
+                  {/* Kontrol Background Slideshow */ }
+                  <div
+                    className="flex items-center gap-1.5 print:hidden"
+                    aria-label="Hero backdrop slides"
+                  >
+                    { HERO_IMAGES.map( ( _, idx ) => (
+                      <button
+                        key={ idx }
+                        type="button"
+                        onClick={ () => setHeroIndex( idx ) }
+                        aria-label={ `Slide ${ idx + 1 }` }
+                        className={ `h-2 rounded-full border transition-all duration-200 ${ heroIndex === idx
+                          ? "w-5 border-blue-700 bg-blue-700 dark:border-blue-400 dark:bg-blue-400"
+                          : "w-2 border-slate-300 bg-slate-200 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-800"
+                          }` }
+                      />
+                    ) ) }
+                  </div>
+                </div>
+
+                <dl className="mt-4 divide-y divide-slate-200 text-sm dark:divide-slate-800">
+                  <div className="flex items-baseline justify-between gap-4 py-3">
+                    <dt className="text-slate-600 dark:text-slate-400">
+                      { lang === "en" ? "Education" : "Pendidikan" }
+                    </dt>
+                    <dd className="text-right font-medium text-slate-900 dark:text-slate-100">
+                      S1 Teknik Informatika, UAD
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-4 py-3">
+                    <dt className="text-slate-600 dark:text-slate-400">
+                      { lang === "en" ? "GPA" : "IPK" }
+                    </dt>
+                    <dd className="font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                      3.77 / 4.00
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-4 py-3">
+                    <dt className="text-slate-600 dark:text-slate-400">
+                      { lang === "en" ? "Key Credentials" : "Sertifikasi Utama" }
+                    </dt>
+                    <dd className="text-right font-medium text-slate-900 dark:text-slate-100">
+                      TensorFlow Dev · BNSP ADS
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-4 py-3">
+                    <dt className="text-slate-600 dark:text-slate-400">
+                      { lang === "en" ? "Publications" : "Publikasi Ilmiah" }
+                    </dt>
+                    <dd className="text-right font-medium text-slate-900 dark:text-slate-100">
+                      IEEE Xplore &amp; SINTA
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-4 py-3">
+                    <dt className="text-slate-600 dark:text-slate-400">
+                      { lang === "en" ? "Shipped Portfolio" : "Total Karya" }
+                    </dt>
+                    <dd className="font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                      { projects.length } { lang === "en" ? "projects" : "project" } ·{ " " }
+                      { sertifikasi.length } { lang === "en" ? "certs" : "sertifikat" }
+                    </dd>
+                  </div>
+                </dl>
+              </motion.aside>
+            </div>
+          </div>
+        </section>
+
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          {/* ================= 2. SELECTED PROJECTS ================= */ }
+          <section
+            id="projects"
+            className="border-b border-slate-200 py-14 dark:border-slate-800 md:py-20"
+          >
+            <FadeInView>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                    { t( "featuredProjects" ) }
+                  </h2>
+                  <p className="mt-2 max-w-xl text-sm text-slate-600 dark:text-slate-400 sm:text-base">
+                    { lang === "en"
+                      ? "End-to-end data pipelines, machine learning models, published research, and interactive dashboards."
+                      : "Pipeline data end-to-end, model machine learning, riset terpublikasi, dan dashboard analitik." }
                   </p>
                 </div>
-              )}
-            </div>
-
-            {/* BAWAH: Ringkasan Portofolio (Potongan Persegi Bento) */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 print:hidden">
-              {/* Card Pengalaman (Lebar 2 Kolom) */}
-              <div className="col-span-2 flex items-center justify-center md:col-span-2 bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/50 p-6 rounded-3xl flex items-center md:justify-between shadow-sm">
-                <div className="flex flex-col">
-                  <span className="text-3xl text-center md:text-4xl font-bold text-emerald-600 dark:text-emerald-400">
-                    {/* {totalPengalaman} */}
-                    1+ {lang === "en" ? "Year" : "Tahun"}
-                  </span>
-                  <span className="text-sm md:text-base text-slate-600 dark:text-slate-400 font-medium mt-1">
-                    {lang === "en" ? "Work / Internship Experience" : "Pengalaman Kerja/Magang"}
-                  </span>
-                </div>
-                <div className="p-4 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-2xl hidden md:block">
-                  <Briefcase size={28} />
-                </div>
-              </div>
-
-              {/* Card Jumlah Project (Lebar 1 Kolom) */}
-              <div className="col-span-1 bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/50 p-6 rounded-3xl flex flex-col items-center justify-center text-center shadow-sm">
-                <span className="text-3xl md:text-4xl font-bold text-blue-600 dark:text-blue-400">
-                  {totalProject}+
-                </span>
-                <span className="text-xs md:text-sm text-slate-600 dark:text-slate-400 font-medium mt-2">
-                  {lang === "en" ? "Completed Projects" : "Project Berhasil"}
-                </span>
-              </div>
-
-              {/* Card Jumlah Sertifikat (Lebar 1 Kolom) */}
-              <div className="col-span-1 bg-purple-50 dark:bg-purple-900/10 border border-purple-100 dark:border-purple-900/50 p-6 rounded-3xl flex flex-col items-center justify-center text-center shadow-sm">
-                <span className="text-3xl md:text-4xl font-bold text-purple-600 dark:text-purple-400">
-                  {totalSertifikat}+
-                </span>
-                <span className="text-xs md:text-sm text-slate-600 dark:text-slate-400 font-medium mt-2">
-                  {lang === "en" ? "Certifications" : "Sertifikasi"}
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= 2. PENGALAMAN Formal (BENTO BOX) ================= */}
-        <section
-          id="resume_formal"
-          className="py-12 md:py-16 px-4 max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800 print:border-none print:py-6"
-        >
-          <div className="flex items-center justify-start gap-3 mb-6 md:mb-8 print:mb-4">
-            <div className="p-2.5 bg-blue-100 dark:bg-blue-900/30 rounded-xl text-blue-600 dark:text-blue-400 print:hidden">
-              <LayoutGrid size={20} />
-            </div>
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white print:text-black">
-              {lang === "en" ? "Formal Experience" : "Riwayat & Pengalaman Formal"}
-            </h2>
-          </div>
-
-          {/* Pengalaman Start */}
-          <div className="flex flex-col gap-5 md:gap-6">
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 md:gap-6 print:block">
-              {/* KIRI: PENDIDIKAN */}
-              <div className="lg:col-span-1 bg-white dark:bg-slate-900 p-5 md:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm print:bg-transparent print:border-none print:p-0 print:mb-8 flex flex-col">
-                <div className="flex items-center gap-3 mb-5 print:mb-2 border-b pb-3 border-slate-100 dark:border-slate-800 print:border-gray-300 shrink-0">
-                  <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg text-green-600 dark:text-green-400 print:hidden">
-                    <GraduationCap size={18} />
-                  </div>
-                  <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white print:text-black w-full">
-                    {lang === "en" ? "Education" : "Pendidikan"}
-                  </h3>
-                </div>
-                {pendidikan && pendidikan.length > 0 ? (
-                  <div className="space-y-5 print:space-y-4">
-                    {pendidikan.map((item) => (
-                      <div key={item.id} className="print:break-inside-avoid">
-                        <h4 className="text-sm md:text-sm font-bold text-slate-900 dark:text-white print:text-black leading-tight">
-                          {item.sekolah}
-                        </h4>
-                        <p className="text-slate-600 dark:text-slate-400 text-[11px] md:text-xs font-medium mt-1 print:text-black">
-                          {item.jurusan}
-                        </p>
-                        <p className="text-[10px] md:text-[11px] text-slate-500 mt-1.5 font-mono print:text-gray-600">
-                          {item.tahun} • {item.nilai}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex-1 flex items-center justify-center min-h-[150px]">
-                    <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center print:text-left">
-                      {t("educationMissing")}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* TENGAH: PEKERJAAN */}
-              <div className="lg:col-span-3 bg-white dark:bg-slate-900 p-5 md:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm print:bg-transparent print:border-none print:p-0 print:mb-8 flex flex-col">
-                <div className="flex items-center gap-3 mb-5 print:mb-2 border-b pb-3 border-slate-100 dark:border-slate-800 print:border-gray-300 shrink-0">
-                  <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg text-blue-600 dark:text-blue-400 print:hidden">
-                    <Briefcase size={18} />
-                  </div>
-                  <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white print:text-black w-full">
-                    {lang === "en" ? "Work Experience" : "Pengalaman Kerja"}
-                  </h3>
-                </div>
-                <div className="flex-1 max-h-[300px] overflow-y-auto pr-2 md:pr-3 print:max-h-none print:overflow-visible print:pr-0 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700 [&::-webkit-scrollbar-track]:bg-transparent flex flex-col">
-                  {pengalaman && pengalaman.length > 0 ? (
-                    <div className="relative border-l border-slate-200 dark:border-slate-700 ml-1.5 space-y-6 pb-2 print:border-gray-300 print:space-y-5">
-                      {pengalaman.map((item) => (
-                        <div
-                          key={item.id}
-                          className="relative pl-5 print:pl-4 print:break-inside-avoid"
-                        >
-                          <span className="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-slate-900 bg-blue-500 print:bg-black print:border-none print:-left-[4px]"></span>
-                          <div className="relative pt-0">
-                            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-1 gap-1">
-                              <h4 className="text-sm md:text-base font-bold text-slate-900 dark:text-white print:text-black">
-                                {item.peran}
-                              </h4>
-                              <span className="text-[9px] md:text-[10px] font-mono text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md w-fit print:text-black print:bg-transparent print:font-bold">
-                                {item.tahun}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 mb-2 print:mb-1">
-                              <p className="text-blue-600 dark:text-blue-400 font-medium text-xs print:text-black print:font-semibold">
-                                {item.instansi}
-                              </p>
-                              <span className="bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 text-[9px] px-1.5 py-0.5 rounded print:text-black print:bg-gray-100">
-                                {translateExperienceType(item.tipe)}
-                              </span>
-                            </div>
-                            <p className="text-slate-600 dark:text-slate-400 text-xs leading-relaxed mb-2 print:text-gray-700">
-                              {lang === "en"
-                                ? homeContent.experiences[item.id]?.summary || item.ringkasan
-                                : item.ringkasan}
-                            </p>
-                            <Link
-                              href={`/experience/${item.id}`}
-                              className="text-[10px] md:text-[11px] font-semibold text-blue-500 hover:text-blue-600 dark:text-blue-400 flex items-center gap-1 print:hidden w-fit"
-                            >
-                              {lang === "en" ? "Full Detail" : "Detail Lengkap"} <ArrowRight size={10} />
-                            </Link>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex-1 flex items-center justify-center min-h-[200px]">
-                      <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center print:text-left">
-                        {t("experienceMissing")}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= 3. PENGALAMAN Non Formal (BENTO BOX) ================= */}
-        <section
-          id="resume_nonformal"
-          className="py-12 md:py-16 px-4 max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800 print:border-none print:py-6"
-        >
-          <div className="flex items-center justify-start gap-3 mb-6 md:mb-8 print:mb-4">
-            <div className="p-2.5 bg-blue-100 dark:bg-blue-900/30 rounded-xl text-blue-600 dark:text-blue-400 print:hidden">
-              <LayoutGrid size={20} />
-            </div>
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white print:text-black">
-              {lang === "en" ? "Non-Formal Experience" : "Riwayat & Pengalaman Non Formal"}
-            </h2>
-          </div>
-
-          {/* Pengalaman Start */}
-          <div className="flex flex-col gap-5 md:gap-6">
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 md:gap-6 print:block">
-              {/* KIRI: PELATIHAN */}
-              <div className="lg:col-span-3 bg-white dark:bg-slate-900 p-5 md:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm print:bg-transparent print:border-none print:p-0 print:mb-8 flex flex-col">
-                <div className="flex items-center gap-3 mb-5 print:mb-2 border-b pb-3 border-slate-100 dark:border-slate-800 print:border-gray-300 shrink-0">
-                  <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg text-blue-600 dark:text-blue-400 print:hidden">
-                    <Briefcase size={18} />
-                  </div>
-                  <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white print:text-black w-full">
-                    {lang === "en" ? "Training" : "Pelatihan"}
-                  </h3>
-                </div>
-                <div className="flex-1 max-h-[300px] overflow-y-auto pr-2 md:pr-3 print:max-h-none print:overflow-visible print:pr-0 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700 [&::-webkit-scrollbar-track]:bg-transparent flex flex-col">
-                  {pelatihan && pelatihan.length > 0 ? (
-                    <div className="relative border-l border-slate-200 dark:border-slate-700 ml-1.5 space-y-6 pb-2 print:border-gray-300 print:space-y-5">
-                      {pelatihan.map((item) => (
-                        <div
-                          key={item.id}
-                          className="relative pl-5 print:pl-4 print:break-inside-avoid"
-                        >
-                          <span className="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-slate-900 bg-blue-500 print:bg-black print:border-none print:-left-[4px]"></span>
-                          <div className="relative pt-0">
-                            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-1 gap-1">
-                              <h4 className="text-sm md:text-base font-bold text-slate-900 dark:text-white print:text-black">
-                                {item.nama}
-                              </h4>
-                              <span className="text-[9px] md:text-[10px] font-mono text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md w-fit print:text-black print:bg-transparent print:font-bold">
-                                {item.tahun}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 mb-2 print:mb-1">
-                              <p className="text-blue-600 dark:text-blue-400 font-medium text-xs print:text-black print:font-semibold">
-                                {item.instansi}
-                              </p>
-                              <span className="bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 text-[9px] px-1.5 py-0.5 rounded print:text-black print:bg-gray-100">
-                                {item.kategori}
-                              </span>
-                            </div>
-                            <p className="text-slate-600 dark:text-slate-400 text-xs leading-relaxed mb-2 print:text-gray-700">
-                              {lang === "en"
-                                ? homeContent.trainings[item.id]?.summary || item.ringkasan
-                                : item.ringkasan}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex-1 flex items-center justify-center min-h-[200px]">
-                      <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center print:text-left">
-                        {t("nonFormalMissing")}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* KANAN: VOLUNTEER */}
-              <div className="lg:col-span-1 bg-white dark:bg-slate-900 p-5 md:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm print:bg-transparent print:border-none print:p-0 flex flex-col">
-                <div className="flex items-center gap-3 mb-5 print:mb-2 border-b pb-3 border-slate-100 dark:border-slate-800 print:border-gray-300 shrink-0">
-                  <div className="p-2 bg-pink-100 dark:bg-pink-900/30 rounded-lg text-pink-600 dark:text-pink-400 print:hidden">
-                    <HeartHandshake size={18} />
-                  </div>
-                  <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white print:text-black w-full">
-                    {lang === "en" ? "Volunteer" : "Volunteer"}
-                  </h3>
-                </div>
-                <div className="flex-1 max-h-[320px] overflow-y-auto pr-2 print:max-h-none print:overflow-visible print:pr-0 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700 [&::-webkit-scrollbar-track]:bg-transparent flex flex-col">
-                  {volunteer && volunteer.length > 0 ? (
-                    <div className="space-y-5 print:space-y-4 mt-2">
-                      {volunteer.map((item) => (
-                        <div
-                          key={item.id}
-                          className="print:break-inside-avoid border-b border-slate-100 dark:border-slate-800 pb-3 last:border-0 last:pb-0"
-                        >
-                          <h4 className="text-xs md:text-sm font-bold text-slate-900 dark:text-white print:text-black leading-tight">
-                            {item.peran}
-                          </h4>
-                          <p className="text-pink-600 dark:text-pink-400 text-[10px] md:text-[11px] font-medium mt-1 mb-1.5 print:text-black print:font-semibold">
-                            {item.event}
-                          </p>
-                          <p className="text-[11px] md:text-xs text-slate-600 dark:text-slate-400 leading-relaxed print:text-gray-700 mb-1.5 line-clamp-2">
-                            {item.deskripsi}
-                          </p>
-                          <span className="text-[9px] text-slate-500 font-mono bg-slate-50 dark:bg-slate-950 px-1.5 py-0.5 rounded print:bg-transparent print:text-black print:font-bold">
-                            {item.tahun}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex-1 flex items-center justify-center min-h-[150px]">
-                      <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center print:text-left">
-                        {t("volunteerMissing")}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= 4. PROJECTS SECTION ================= */}
-        <section
-          id="projects"
-          className="py-12 md:py-16 px-4 max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800 print:border-none print:py-6"
-        >
-          <div className="flex items-center justify-center gap-3 mb-6 md:mb-8 print:mb-4">
-            <div className="p-2.5 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl text-indigo-600 dark:text-indigo-400 print:hidden">
-              <Folder size={20} />
-            </div>
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white print:text-black">
-              {t("featuredProjects")}
-            </h2>
-          </div>
-          {projects && projects.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-2 mb-8 md:mb-10 print:hidden">
-              {allProjectCategories.map((kategori, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setActiveProjectFilter(kategori)}
-                  className={`px-3 md:px-4 py-1.5 rounded-full text-xs md:text-sm font-medium transition-all duration-300 ${activeProjectFilter === kategori ? "bg-blue-600 text-white shadow-sm" : "bg-white text-slate-600 border border-slate-200 hover:border-blue-500 hover:text-blue-600 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:border-blue-400"}`}
+                <Link
+                  href="/projects"
+                  className="inline-flex h-9 w-fit items-center gap-1.5 rounded-lg border border-slate-300 bg-white pl-3.5 pr-3 text-xs font-semibold text-slate-900 transition-colors duration-150 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-blue-500 dark:hover:text-blue-400 print:hidden"
                 >
-                  {kategori === "Semua" ? t("all") : translateTechCategory(kategori)}
-                </button>
-              ))}
-            </div>
-          )}
-          {homepageProjects && homepageProjects.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6" suppressHydrationWarning>
-              {homepageProjects.map((item) => (
-                <div
-                  key={item.id}
-                  className="group bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:shadow-lg transition-all duration-300 print:bg-white print:border-slate-200 print:break-inside-avoid overflow-hidden flex flex-col"
-                >
-                  <div className="h-40 md:h-44 w-full bg-slate-100 dark:bg-slate-800 relative overflow-hidden flex items-center justify-center print:hidden shrink-0">
-                    {item.image ? (
-                      <Image
-                        src={item.image}
-                        alt={item.judul}
-                        fill
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                        unoptimized
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    ) : (
-                      <span className="text-xs text-slate-400 dark:text-slate-500">
-                        Image Placeholder
-                      </span>
-                    )}
-                  </div>
-                  <div className="p-4 md:p-5 flex-1 flex flex-col">
-                    <h3 className="text-base md:text-lg font-bold mb-2 text-slate-900 dark:text-white print:text-black">
-                      {lang === "en"
-                        ? projectTranslations[item.id]?.judul || item.judul
-                        : item.judul}
-                    </h3>
-                    <div className="flex flex-wrap gap-1.5 mb-3">
-                      {item.kategori.map((tag, idx) => (
-                        <span
-                          key={idx}
-                          className="text-[9px] md:text-[10px] font-medium px-2 py-0.5 rounded bg-blue-50 text-blue-600 border border-blue-100 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800 print:bg-blue-50 print:text-blue-800 print:border-blue-200"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                    <p className="text-xs md:text-sm text-slate-600 dark:text-slate-400 mb-4 line-clamp-3 print:text-slate-700 flex-1">
-                      {lang === "en"
-                        ? projectTranslations[item.id]?.ringkasan || item.ringkasan
-                        : item.ringkasan}
-                    </p>
-                    <Link
-                      href={`/projects/${item.id}`}
-                      className="text-blue-600 dark:text-blue-400 text-[11px] md:text-xs font-semibold hover:underline flex items-center gap-1 print:hidden mt-auto w-fit"
-                    >
-                      {t("viewDetail")} <ArrowRight size={14} />
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 print:bg-transparent print:border-none print:p-0 flex items-center justify-center min-h-[250px]">
-              <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center print:text-left">
-                {t("projectMissing")}
-              </p>
-            </div>
-          )}
-          {homepageProjects.length >= 0 && (
-            <div className="mt-8 md:mt-10 text-end md:text-start print:hidden">
-              <Link
-                href="/projects"
-                className="inline-flex items-center gap-1.5 px-5 py-2 md:py-2.5 rounded-full bg-slate-200 text-slate-700 text-xs md:text-sm font-semibold hover:bg-slate-300 hover:text-blue-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition"
-              >
-                {t("allProjects")} <ArrowRight size={16} />
-              </Link>
-            </div>
-          )}
-        </section>
-
-        {/* ================= 5. TECH STACK SECTION ================= */}
-        <section
-          id="tech-stack"
-          className="py-12 md:py-16 px-4 max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800 print:border-none print:py-6"
-        >
-          <div className="flex items-center justify-center gap-3 mb-6 md:mb-8 print:mb-4">
-            <div className="p-2.5 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl text-emerald-600 dark:text-emerald-400 print:hidden">
-              <Code2 size={20} />
-            </div>
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white print:text-black">
-              {lang === "en" ? "Skills & Technology" : "Keahlian & Teknologi"}
-            </h2>
-          </div>
-          <div className="bg-white dark:bg-slate-900 p-5 md:p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm print:bg-transparent print:border-none print:p-0">
-            {techStack && techStack.length > 0 && (
-              <div className="flex flex-wrap justify-center md:justify-center gap-2 mb-6 md:mb-8 print:hidden">
-                {allTechCategories.map((kategori, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setActiveTechFilter(kategori)}
-                    className={`px-3 md:px-4 py-1.5 rounded-full text-xs md:text-sm font-medium transition-all duration-300 ${activeTechFilter === kategori ? "bg-emerald-600 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"}`}
-                  >
-                    {kategori === "Semua" ? t("all") : kategori}
-                  </button>
-                ))}
+                  <span>
+                    { t( "allProjects" ) } ({ projects.length })
+                  </span>
+                  <ArrowUpRight className="size-3.5" strokeWidth={ 1.75 } />
+                </Link>
               </div>
-            )}
-            {visibleDisplayedSkills && visibleDisplayedSkills.length > 0 ? (
-              <div className="flex flex-wrap justify-center md:justify-center gap-2 md:gap-3">
-                {visibleDisplayedSkills.map((skill, idx) => {
-                  const skillName =
-                    typeof skill === "string" ? skill : skill.nama;
-                  const skillImage =
-                    typeof skill === "string" ? null : skill.image;
+
+              <FilterTabs
+                items={ PROJECT_CATEGORIES }
+                active={ activeProjectFilter }
+                onChange={ setActiveProjectFilter }
+                layoutGroup="home-project-filter"
+                translateLabel={ translateLabel }
+              />
+            </FadeInView>
+
+            { featuredProjects.length > 0 ? (
+              <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                { featuredProjects.map( ( project, idx ) =>
+                {
+                  const enItem = lang === "en" ? enProjects[ project.id ] : null;
+                  const title = enItem?.judul || project.judul;
+                  const summary = enItem?.ringkasan || project.ringkasan;
+                  const tags = ( project.kategori || [] ).filter( Boolean );
+                  const visibleTags = tags.slice( 0, 3 );
+                  const remainingCount = Math.max( 0, tags.length - 3 );
+
                   return (
-                    <div
-                      key={idx}
-                      className="flex items-center gap-2 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 text-xs md:text-sm font-semibold px-3 py-1.5 md:py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 dark:hover:border-emerald-500 transition-colors print:bg-white print:border-gray-300 print:text-black shadow-sm hover:shadow-md"
-                    >
-                      {skillImage && (
-                        <Image
-                          src={skillImage}
-                          alt={skillName}
-                          width={16}
-                          height={16}
-                          unoptimized
-                          className="w-4 h-4 object-contain print:hidden"
-                        />
-                      )}
-                      <span>{skillName}</span>
-                    </div>
+                    <FadeInView key={ project.id } delay={ idx * 0.04 } className="h-full">
+                      <InteractiveCard className="h-full">
+                        <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_20px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_6px_24px_rgba(0,0,0,0.3)] break-inside-avoid">
+                          <Link
+                            href={ `/projects/${ project.id }` }
+                            className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-slate-100 outline-1 -outline-offset-1 outline-black/10 dark:bg-slate-800 dark:outline-white/10 print:hidden"
+                          >
+                            { project.image ? (
+                              <Image
+                                src={ project.image }
+                                alt={ title }
+                                fill
+                                sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                                unoptimized
+                                className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center text-xs text-slate-500">
+                                Preview unavailable
+                              </div>
+                            ) }
+                          </Link>
+
+                          <div className="flex flex-1 flex-col p-3.5">
+                            <h3 className="line-clamp-2 text-base font-semibold leading-snug text-slate-900 dark:text-white">
+                              <Link
+                                href={ `/projects/${ project.id }` }
+                                className="transition-colors duration-150 hover:text-blue-700 dark:hover:text-blue-400"
+                              >
+                                { title }
+                              </Link>
+                            </h3>
+
+                            <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                              { summary }
+                            </p>
+
+                            <div className="mt-4 flex flex-wrap gap-1.5">
+                              { visibleTags.map( ( tag ) => (
+                                <span
+                                  key={ tag }
+                                  className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                >
+                                  { translateLabel( tag ) }
+                                </span>
+                              ) ) }
+                              { remainingCount > 0 && (
+                                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                  +{ remainingCount }
+                                </span>
+                              ) }
+                            </div>
+
+                            <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-800 print:hidden">
+                              <Link
+                                href={ `/projects/${ project.id }` }
+                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 pl-3 pr-2.5 text-xs font-semibold text-slate-900 transition-colors duration-150 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:hover:border-blue-500 dark:hover:bg-slate-800 dark:hover:text-blue-400"
+                              >
+                                <span>{ t( "viewDetail" ) }</span>
+                                <ArrowUpRight className="size-3.5" strokeWidth={ 1.75 } />
+                              </Link>
+                            </div>
+                          </div>
+                        </article>
+                      </InteractiveCard>
+                    </FadeInView>
                   );
-                })}
+                } ) }
               </div>
             ) : (
-              <div className="flex items-center justify-center w-full min-h-[150px]">
-                <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center print:text-left">
-                  {t("techMissing")}
+              <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  { t( "projectMissing" ) }
                 </p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* ================= 6. SERTIFIKASI SECTION (Dengan Filter & Button Lihat Semua) ================= */}
-        <section
-          id="certifications"
-          className="py-12 md:py-16 px-4 max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800 print:border-none print:py-6"
-        >
-          <div className="flex items-center justify-center gap-3 mb-6 md:mb-8 print:mb-4">
-            <div className="p-2.5 bg-purple-100 dark:bg-purple-900/30 rounded-xl text-purple-600 dark:text-purple-400 print:hidden">
-              <Award size={20} />
-            </div>
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white print:text-black">
-              {lang === "en" ? "Certifications & Licenses" : "Sertifikasi & Lisensi"}
-            </h2>
-          </div>
-
-          {/* FILTER SERTIFIKAT */}
-          {sertifikasi && sertifikasi.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-2 mb-8 md:mb-10 print:hidden">
-              {certCategories.map((kategori, idx) => (
                 <button
-                  key={idx}
-                  onClick={() => setActiveCertFilter(kategori)}
-                  className={`px-3 md:px-4 py-1.5 rounded-full text-xs md:text-sm font-medium transition-all duration-300 ${activeCertFilter === kategori
-                    ? "bg-purple-600 text-white shadow-sm"
-                    : "bg-white text-slate-600 border border-slate-200 hover:border-purple-500 hover:text-purple-600 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:border-purple-400"
-                    }`}
+                  type="button"
+                  onClick={ () => setActiveProjectFilter( "Semua" ) }
+                  className="mt-3 inline-flex h-8 items-center rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-blue-700 hover:border-blue-400 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400"
                 >
-                  {kategori === "Semua" ? t("all") : translateCertCategory(kategori)}
+                  { lang === "en" ? "Show all projects" : "Tampilkan semua project" }
                 </button>
-              ))}
-            </div>
-          )}
+              </div>
+            ) }
+          </section>
 
-          {homepageCerts && homepageCerts.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6 print:grid-cols-2" suppressHydrationWarning>
-              {homepageCerts.map((item) => (
-                <a
-                  key={item.id}
-                  href={item.link}
-                  target="_blank"
-                  className="group bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:shadow-lg transition-all duration-300 print:bg-white print:border-slate-200 print:break-inside-avoid overflow-hidden flex flex-col"
-                >
-                  <div className="h-40 md:h-44 w-full bg-slate-100 dark:bg-slate-800 relative overflow-hidden flex items-center justify-center print:hidden shrink-0">
-                    <CertificationThumbnail item={item} />
-                  </div>
-                  <div className="p-4 md:p-5 flex-1 flex flex-col">
-                    {/* Label Kategori */}
-                    <div className="mb-2 print:hidden">
-                      <span className="text-[9px] md:text-[10px] font-medium px-2 py-0.5 rounded bg-purple-50 text-purple-600 border border-purple-100 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-800">
-                        {translateCertCategory(item.kategori || "Certificate")}
-                      </span>
-                    </div>
-                    <h3 className="text-base md:text-lg font-bold mb-2 text-slate-900 dark:text-white print:text-black line-clamp-2">
-                      {item.nama}
-                    </h3>
-                    <p className="text-xs md:text-sm text-slate-600 dark:text-slate-400 mb-4 flex-1">
-                      {item.penerbit} • {item.tahun}
-                    </p>
-                    <div className="text-purple-600 dark:text-purple-400 text-xs md:text-sm font-semibold flex items-center gap-1 mt-auto w-fit">
-                      {lang === "en" ? "View Credential" : "Lihat Kredensial"} <ExternalLink size={14} />
-                    </div>
-                  </div>
-                </a>
-              ))}
-            </div>
-          ) : (
-            <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 print:bg-transparent print:border-none print:p-0 flex items-center justify-center min-h-[250px]">
-              <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center print:text-left">
-                {t("certMissing")}
-              </p>
-            </div>
-          )}
-
-          {/* Tombol Lihat Semua Sertifikasi */}
-          {filteredCerts.length > 0 && (
-            <div className="mt-8 md:mt-10 text-end md:text-start print:hidden">
-              <Link
-                href="/certifications"
-                className="inline-flex items-center gap-1.5 px-5 py-2 md:py-2.5 rounded-full bg-slate-200 text-slate-700 text-xs md:text-sm font-semibold hover:bg-slate-300 hover:text-purple-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition"
-              >
-                {lang === "en" ? "All Certifications" : "Semua Sertifikasi"} <ArrowRight size={16} />
-              </Link>
-            </div>
-          )}
-        </section>
-
-        {/* ================= 7. CONTACT US SECTION (BARU) ================= */}
-        <section
-          id="contact"
-          className="py-12 md:py-16 px-4 max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800 print:border-none print:py-6"
-        >
-          <div className="flex flex-col items-center mb-6 md:mb-8">
-            <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-xl text-red-600 dark:text-red-400 mb-4">
-              <MessageSquare size={24} />
-            </div>
-
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white text-center mb-3">
-              {lang === "en" ? "Let's Collaborate" : "Mari Berkolaborasi"}
-            </h2>
-
-            <p className="text-slate-600 dark:text-slate-400 text-center max-w-xl text-sm md:text-base">
-              {lang === "en"
-                ? "Do you have an interesting project or career opportunity? Feel free to contact me using the form below or through my social media."
-                : "Apakah Anda memiliki proyek menarik atau peluang karir? Jangan ragu untuk menghubungi saya melalui form di bawah atau melalui media sosial saya."}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-8 md:gap-12 bg-white dark:bg-slate-900 p-6 md:p-10 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            {/* Info Kontak & Sosial Media */}
-            <div className="md:col-span-2 flex flex-col gap-6">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                  {lang === "en" ? "Contact Information" : "Informasi Kontak"}
-                </h3>
-                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
-                  {lang === "en"
-                    ? "I am open to career opportunities, project collaborations, and full-time positions."
-                    : "Saya terbuka untuk peluang karir, kolaborasi proyek, maupun pekerjaan penuh waktu."}
+          {/* ================= 3. EXPERIENCE & EDUCATION ================= */ }
+          <section
+            id="resume_formal"
+            className="border-b border-slate-200 py-14 dark:border-slate-800 md:py-20"
+          >
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+              <FadeInView className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
+                <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                  { lang === "en"
+                    ? "Experience & Education"
+                    : "Pengalaman & Pendidikan" }
+                </h2>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                  { lang === "en"
+                    ? "Track record across analytics consulting, ML engineering, academic research, and teaching."
+                    : "Rekam jejak di analitik data, machine learning engineering, riset akademik, dan asistensi pengajaran." }
                 </p>
 
-                <div className="space-y-4">
-                  {profil?.kontak?.email && (
-                    <a
-                      href={`mailto:${profil.kontak.email}`}
-                      className="flex items-center gap-3 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition group"
-                    >
-                      <div className="p-2.5 bg-slate-100 dark:bg-slate-800 rounded-lg group-hover:bg-blue-100 dark:group-hover:bg-blue-900/30 transition">
-                        <Mail size={18} />
-                      </div>
-                      <span className="text-sm font-medium">
-                        {profil.kontak.email}
-                      </span>
-                    </a>
-                  )}
-                  {profil?.kontak?.whatsapp && (
-                    <a
-                      href={profil.kontak.whatsapp}
-                      target="_blank"
-                      className="flex items-center gap-3 text-slate-700 dark:text-slate-300 hover:text-green-600 dark:hover:text-green-400 transition group"
-                    >
-                      <div className="p-2.5 bg-slate-100 dark:bg-slate-800 rounded-lg group-hover:bg-green-100 dark:group-hover:bg-green-900/30 transition">
-                        <Phone size={18} />
-                      </div>
-                      <span className="text-sm font-medium">+62 821 2507 6212</span>
-                    </a>
-                  )}
-                  {profil?.kontak?.linkedin && (
-                    <a
-                      href={profil.kontak.linkedin}
-                      target="_blank"
-                      className="flex items-center gap-3 text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-500 transition group"
-                    >
-                      <div className="p-2.5 bg-slate-100 dark:bg-slate-800 rounded-lg group-hover:bg-blue-100 dark:group-hover:bg-blue-900/30 transition">
-                        <FaLinkedinIn size={18} />
-                      </div>
-                      <span className="text-sm font-medium">
-                        {/* {profil.kontak.linkedin} */}
-                        Muhammad Faris Akbar
-                      </span>
-                    </a>
-                  )}
+                <div className="mt-8 space-y-5 border-t border-slate-200 pt-6 dark:border-slate-800">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    { lang === "en" ? "Formal Education" : "Pendidikan Formal" }
+                  </h3>
+                  { ( pendidikan || [] ).map( ( edu ) => (
+                    <div key={ edu.id } className="break-inside-avoid">
+                      <p className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                        { edu.tahun }
+                      </p>
+                      <h4 className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
+                        { edu.sekolah }
+                      </h4>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">
+                        { edu.jurusan }
+                      </p>
+                      <p className="mt-1 font-mono text-xs font-medium tabular-nums text-blue-700 dark:text-blue-400">
+                        { edu.nilai }
+                      </p>
+                    </div>
+                  ) ) }
                 </div>
-              </div>
-            </div>
+              </FadeInView>
 
-            {/* Contact Form */}
-            <div className="md:col-span-3">
-              <form
-                className="flex flex-col gap-4"
-                onSubmit={handleContactSubmit}
-              >
-                {/* Pesan Notifikasi Berhasil/Gagal */}
-                {submitStatus === "success" && (
-                  <div className="bg-green-50 text-green-600 border border-green-200 dark:bg-green-900/20 dark:border-green-800 p-3 rounded-xl text-sm font-medium">
-                    {lang === "en"
-                      ? "Message sent successfully! I will reply to your email soon."
-                      : "Pesan berhasil dikirim! Saya akan segera membalas email Anda."}
-                  </div>
-                )}
-                {submitStatus === "error" && (
-                  <div className="bg-red-50 text-red-600 border border-red-200 dark:bg-red-900/20 dark:border-red-800 p-3 rounded-xl text-sm font-medium">
-                    {lang === "en"
-                      ? "Failed to send message. Please try again later or contact me via WhatsApp."
-                      : "Gagal mengirim pesan. Silakan coba lagi nanti atau hubungi via WhatsApp."}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 ml-1">
-                      {lang === "en" ? "Full Name" : "Nama Lengkap"}
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.nama}
-                      onChange={(e) =>
-                        setFormData({ ...formData, nama: e.target.value })
-                      }
-                      placeholder={lang === "en" ? "Enter your name" : "Masukkan nama Anda"}
-                      disabled={isSubmitting}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition disabled:opacity-50"
-                      required
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 ml-1">
-                      {lang === "en" ? "Your Email" : "Email Anda"}
-                    </label>
-                    <input
-                      type="email"
-                      value={formData.email}
-                      onChange={(e) =>
-                        setFormData({ ...formData, email: e.target.value })
-                      }
-                      placeholder={lang === "en" ? "Enter your email" : "Masukkan email Anda"}
-                      disabled={isSubmitting}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition disabled:opacity-50"
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 ml-1">
-                    {lang === "en" ? "Message" : "Pesan"}
-                  </label>
-                  <textarea
-                    rows="4"
-                    value={formData.pesan}
-                    onChange={(e) =>
-                      setFormData({ ...formData, pesan: e.target.value })
-                    }
-                    placeholder={
+              <div className="lg:col-span-8">
+                <ol className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800 lg:border-t-0">
+                  { ( pengalaman || [] ).map( ( item, idx ) =>
+                  {
+                    const summary =
                       lang === "en"
-                        ? "Hello, I would like to discuss..."
-                        : "Halo, saya ingin berdiskusi tentang..."
-                    }
-                    disabled={isSubmitting}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition resize-none disabled:opacity-50"
-                    required
-                  ></textarea>
+                        ? homeContent.experiences[ item.id ]?.summary || item.ringkasan
+                        : item.ringkasan;
+                    const tools = item.additionalInfo?.tools;
+
+                    return (
+                      <li
+                        key={ item.id }
+                        className="py-6 first:pt-6 lg:first:pt-0 break-inside-avoid"
+                      >
+                        <FadeInView delay={ idx * 0.04 }>
+                          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                            <div>
+                              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                                { item.peran }
+                              </h3>
+                              <p className="mt-0.5 text-sm font-medium text-blue-700 dark:text-blue-400">
+                                { item.instansi }
+                                <span className="ml-2 rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-normal text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                  { translateLabel( item.tipe ) }
+                                </span>
+                              </p>
+                            </div>
+                            <span className="shrink-0 font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                              { item.tahun }
+                            </span>
+                          </div>
+
+                          <p className="mt-3 max-w-[68ch] text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                            { summary }
+                          </p>
+
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap gap-1.5">
+                              { Array.isArray( tools ) &&
+                                tools.map( ( tool ) => (
+                                  <span
+                                    key={ tool }
+                                    className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+                                  >
+                                    { tool }
+                                  </span>
+                                ) ) }
+                            </div>
+
+                            <Link
+                              href={ `/experience/${ item.id }` }
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white pl-3 pr-2.5 text-xs font-semibold text-slate-900 transition-colors duration-150 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-blue-500 dark:hover:text-blue-400 print:hidden"
+                            >
+                              <span>{ t( "viewDetail" ) }</span>
+                              <ArrowUpRight className="size-3.5" strokeWidth={ 1.75 } />
+                            </Link>
+                          </div>
+                        </FadeInView>
+                      </li>
+                    );
+                  } ) }
+                </ol>
+              </div>
+            </div>
+          </section>
+
+          {/* ================= 4. INTENSIVE TRAINING & VOLUNTEER ================= */ }
+          <section
+            id="resume_nonformal"
+            className="border-b border-slate-200 py-14 dark:border-slate-800 md:py-20"
+          >
+            <FadeInView>
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                { lang === "en"
+                  ? "Intensive Programs & Fellowships"
+                  : "Pelatihan Intensif & Beasiswa" }
+              </h2>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                { lang === "en"
+                  ? "Structured bootcamps and scholarship tracks reinforcing production data & AI engineering."
+                  : "Program beasiswa dan bootcamp intensif untuk memperdalam data engineering dan AI." }
+              </p>
+
+              <div className="mt-8 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-xs dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                { ( pelatihan || [] ).map( ( item ) =>
+                {
+                  const summary =
+                    lang === "en"
+                      ? homeContent.trainings[ item.id ]?.summary || item.ringkasan
+                      : item.ringkasan;
+                  return (
+                    <div
+                      key={ item.id }
+                      className="grid grid-cols-1 gap-3 p-5 md:grid-cols-12 md:gap-6 break-inside-avoid"
+                    >
+                      <div className="md:col-span-4">
+                        <p className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                          { item.tahun }
+                        </p>
+                        <h3 className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
+                          { item.nama }
+                        </h3>
+                        <p className="mt-0.5 text-xs font-medium text-blue-700 dark:text-blue-400">
+                          { item.instansi }
+                        </p>
+                      </div>
+                      <div className="md:col-span-8">
+                        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                          { summary }
+                        </p>
+                        <p className="mt-2 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                          { item.kategori }
+                        </p>
+                      </div>
+                    </div>
+                  );
+                } ) }
+              </div>
+
+              { Array.isArray( volunteer ) && volunteer.length > 0 && (
+                <div className="mt-10">
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                    { lang === "en" ? "Volunteering & Community" : "Aktivitas Volunteer" }
+                  </h3>
+                  <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                    { volunteer.map( ( v ) => (
+                      <div
+                        key={ v.id }
+                        className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+                            { v.peran }
+                          </h4>
+                          <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                            { v.tahun }
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs font-medium text-blue-700 dark:text-blue-400">
+                          { v.event }
+                        </p>
+                        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                          { v.deskripsi }
+                        </p>
+                      </div>
+                    ) ) }
+                  </div>
+                </div>
+              ) }
+            </FadeInView>
+          </section>
+
+          {/* ================= 5. TECHNICAL STACK MATRIX ================= */ }
+          <section
+            id="tech-stack"
+            className="border-b border-slate-200 py-14 dark:border-slate-800 md:py-20"
+          >
+            <FadeInView>
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                { lang === "en" ? "Technical Stack" : "Keahlian & Teknologi" }
+              </h2>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                { lang === "en"
+                  ? "Grouped by engineering domain for fast capability scanning."
+                  : "Dikelompokkan per domain teknis agar mudah dipindai." }
+              </p>
+
+              <FilterTabs
+                items={ techCategories }
+                active={ activeTechFilter }
+                onChange={ setActiveTechFilter }
+                layoutGroup="home-tech-filter"
+                translateLabel={ translateLabel }
+              />
+
+              <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                { visibleTechGroups.map( ( group ) => (
+                  <div
+                    key={ group.id }
+                    className="grid grid-cols-1 gap-4 py-5 md:grid-cols-12 md:items-center break-inside-avoid"
+                  >
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white md:col-span-4">
+                      { translateLabel( group.kategori ) }
+                    </h3>
+                    <div className="flex flex-wrap gap-2 md:col-span-8">
+                      { ( group.skills || [] ).map( ( skill ) => (
+                        <motion.span
+                          key={ skill.nama }
+                          whileHover={ { y: -2 } }
+                          transition={ CARD_SPRING }
+                          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 shadow-2xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                        >
+                          { skill.image && (
+                            <Image
+                              src={ skill.image }
+                              alt=""
+                              width={ 16 }
+                              height={ 16 }
+                              className="size-4 object-contain print:hidden"
+                            />
+                          ) }
+                          <span>{ skill.nama }</span>
+                        </motion.span>
+                      ) ) }
+                    </div>
+                  </div>
+                ) ) }
+              </div>
+            </FadeInView>
+          </section>
+
+          {/* ================= 6. CERTIFICATIONS ================= */ }
+          <section
+            id="certifications"
+            className="border-b border-slate-200 py-14 dark:border-slate-800 md:py-20"
+          >
+            <FadeInView>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                    { t( "featuredCertifications" ) }
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                    { lang === "en"
+                      ? "Verified international, national (BNSP), and specialization credentials."
+                      : "Sertifikasi internasional, nasional (BNSP), dan spesialisasi yang terverifikasi." }
+                  </p>
+                </div>
+                <Link
+                  href="/certifications"
+                  className="inline-flex h-9 w-fit items-center gap-1.5 rounded-lg border border-slate-300 bg-white pl-3.5 pr-3 text-xs font-semibold text-slate-900 transition-colors duration-150 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-blue-500 dark:hover:text-blue-400 print:hidden"
+                >
+                  <span>
+                    { t( "allCertifications" ) } ({ sertifikasi.length })
+                  </span>
+                  <ArrowUpRight className="size-3.5" strokeWidth={ 1.75 } />
+                </Link>
+              </div>
+
+              <FilterTabs
+                items={ CERT_CATEGORIES }
+                active={ activeCertFilter }
+                onChange={ setActiveCertFilter }
+                layoutGroup="home-cert-filter"
+                translateLabel={ translateLabel }
+              />
+            </FadeInView>
+
+            { featuredCerts.length > 0 ? (
+              <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 print:grid-cols-2">
+                { featuredCerts.map( ( cert, idx ) => (
+                  <FadeInView key={ cert.id } delay={ idx * 0.04 } className="h-full">
+                    <InteractiveCard className="h-full">
+                      <a
+                        href={ cert.link }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_20px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_6px_24px_rgba(0,0,0,0.3)] break-inside-avoid"
+                      >
+                        <div className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-lg bg-slate-100 outline-1 -outline-offset-1 outline-black/10 dark:bg-slate-800 dark:outline-white/10 print:hidden">
+                          <CertificationThumbnail item={ cert } />
+                        </div>
+                        <div className="flex flex-1 flex-col p-3.5">
+                          <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                            <span className="truncate">
+                              { translateLabel( cert.kategori ) }
+                            </span>
+                            <span className="shrink-0 tabular-nums">{ cert.tahun }</span>
+                          </div>
+                          <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-snug text-slate-900 transition-colors duration-150 group-hover:text-blue-700 dark:text-white dark:group-hover:text-blue-400">
+                            { cert.nama }
+                          </h3>
+                          <p className="mt-1 flex-1 text-xs text-slate-600 dark:text-slate-400">
+                            { cert.penerbit }
+                          </p>
+                          <span className="mt-4 inline-flex h-8 w-fit items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 pl-3 pr-2.5 text-xs font-semibold text-slate-900 transition-colors duration-150 group-hover:border-blue-400 group-hover:bg-blue-50 group-hover:text-blue-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:group-hover:border-blue-500 dark:group-hover:bg-slate-800 dark:group-hover:text-blue-400 print:hidden">
+                            <span>
+                              { lang === "en"
+                                ? "Verify credential"
+                                : "Verifikasi kredensial" }
+                            </span>
+                            <ExternalLink className="size-3.5" strokeWidth={ 1.75 } />
+                          </span>
+                        </div>
+                      </a>
+                    </InteractiveCard>
+                  </FadeInView>
+                ) ) }
+              </div>
+            ) : (
+              <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  { t( "certMissing" ) }
+                </p>
+              </div>
+            ) }
+          </section>
+
+          {/* ================= 7. CONTACT ================= */ }
+          <section id="contact" className="py-14 md:py-20 print:hidden">
+            <FadeInView>
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+                <div className="lg:col-span-5">
+                  <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                    { t( "contactTitle" ) }
+                  </h2>
+                  <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
+                    { lang === "en"
+                      ? "Open for Data Engineer, Machine Learning Engineer, and Data Analyst opportunities. Reach out directly or send a message here."
+                      : "Terbuka untuk peluang Data Engineer, Machine Learning Engineer, dan Data Analyst. Hubungi langsung lewat kanal berikut atau kirim pesan." }
+                  </p>
+
+                  <div className="mt-6 space-y-3 text-sm">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-900">
+                      <a
+                        href={ `mailto:${ profil.kontak.email }` }
+                        className="flex min-w-0 items-center gap-2.5 truncate font-medium text-slate-900 hover:text-blue-700 dark:text-slate-100 dark:hover:text-blue-400"
+                      >
+                        <Mail className="size-4 shrink-0 text-slate-500 dark:text-slate-400" strokeWidth={ 1.75 } />
+                        <span className="truncate">{ profil.kontak.email }</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={ handleCopyEmail }
+                        aria-label="Copy email address"
+                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 font-mono text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                      >
+                        { copiedEmail ? (
+                          <>
+                            <Check className="size-3.5 text-blue-700 dark:text-blue-400" strokeWidth={ 1.75 } />
+                            <span>{ lang === "en" ? "Copied" : "Disalin" }</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3.5" strokeWidth={ 1.75 } />
+                            <span>{ lang === "en" ? "Copy" : "Salin" }</span>
+                          </>
+                        ) }
+                      </button>
+                    </div>
+
+                    <a
+                      href={ profil.kontak.whatsapp }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between rounded-xl border border-slate-300 bg-white px-4 py-3 font-medium text-slate-900 transition-colors duration-150 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Phone className="size-4 text-slate-500 dark:text-slate-400" strokeWidth={ 1.75 } />
+                        <span className="font-mono tabular-nums">+62 821 2507 6212</span>
+                      </span>
+                      <ArrowUpRight className="size-4 text-slate-500 dark:text-slate-400" strokeWidth={ 1.75 } />
+                    </a>
+
+                    <a
+                      href={ profil.kontak.linkedin }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between rounded-xl border border-slate-300 bg-white px-4 py-3 font-medium text-slate-900 transition-colors duration-150 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <FaLinkedin className="size-4 text-slate-500 dark:text-slate-400" />
+                        <span>linkedin.com/in/m-faris-akbar-</span>
+                      </span>
+                      <ArrowUpRight className="size-4 text-slate-500 dark:text-slate-400" strokeWidth={ 1.75 } />
+                    </a>
+                  </div>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="mt-2 w-full sm:w-auto flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-xl font-semibold transition shadow-md shadow-blue-500/20 disabled:opacity-70 disabled:cursor-not-allowed"
+                <form
+                  onSubmit={ handleSubmit }
+                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-7"
                 >
-                  {isSubmitting ? (lang === "en" ? "Sending..." : "Mengirim...") : (lang === "en" ? "Send Message" : "Kirim Pesan")}{" "}
-                  <Send size={16} />
-                </button>
-              </form>
-            </div>
-          </div>
-        </section>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="contact-name"
+                        className="block text-xs font-medium text-slate-800 dark:text-slate-200"
+                      >
+                        { t( "name" ) }
+                      </label>
+                      <input
+                        id="contact-name"
+                        type="text"
+                        required
+                        value={ formData.nama }
+                        onChange={ ( e ) =>
+                          setFormData( ( prev ) => ( { ...prev, nama: e.target.value } ) )
+                        }
+                        placeholder={ t( "namePlaceholder" ) }
+                        className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="contact-email"
+                        className="block text-xs font-medium text-slate-800 dark:text-slate-200"
+                      >
+                        { t( "email" ) }
+                      </label>
+                      <input
+                        id="contact-email"
+                        type="email"
+                        required
+                        value={ formData.email }
+                        onChange={ ( e ) =>
+                          setFormData( ( prev ) => ( { ...prev, email: e.target.value } ) )
+                        }
+                        placeholder={ t( "emailPlaceholder" ) }
+                        className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-400"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <label
+                      htmlFor="contact-message"
+                      className="block text-xs font-medium text-slate-800 dark:text-slate-200"
+                    >
+                      { t( "message" ) }
+                    </label>
+                    <textarea
+                      id="contact-message"
+                      rows={ 5 }
+                      required
+                      value={ formData.pesan }
+                      onChange={ ( e ) =>
+                        setFormData( ( prev ) => ( { ...prev, pesan: e.target.value } ) )
+                      }
+                      placeholder={ t( "messagePlaceholder" ) }
+                      className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-400"
+                    />
+                  </div>
+
+                  <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <motion.button
+                      type="submit"
+                      disabled={ isSubmitting }
+                      whileTap={ { scale: 0.98 } }
+                      transition={ CARD_SPRING }
+                      className="inline-flex h-10 items-center justify-center rounded-lg border border-blue-700 bg-blue-700 px-5 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50 dark:border-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500"
+                    >
+                      { isSubmitting
+                        ? lang === "en"
+                          ? "Sending..."
+                          : "Mengirim..."
+                        : t( "sendMessage" ) }
+                    </motion.button>
+
+                    { submitStatus === "success" && (
+                      <p role="status" className="text-xs font-medium text-blue-700 dark:text-blue-400">
+                        { t( "formSuccess" ) }
+                      </p>
+                    ) }
+                    { submitStatus === "error" && (
+                      <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+                        { t( "formError" ) }
+                      </p>
+                    ) }
+                  </div>
+                </form>
+              </div>
+            </FadeInView>
+          </section>
+        </div>
       </main>
 
-      <footer className="py-6 flex flex-col items-center justify-center border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-500 dark:text-slate-400 text-xs md:text-sm print:hidden">
-        <p>
-          &copy; {new Date().getFullYear()} {profil?.nama || "Nama Anda"}. Built
-          with Next.js & Tailwind.
-        </p>
+      <footer className="border-t border-slate-200 bg-white py-8 dark:border-slate-800 dark:bg-slate-950 print:hidden">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs text-slate-500 dark:text-slate-400 sm:flex-row sm:px-6 lg:px-8">
+          <p>
+            &copy; { new Date().getFullYear() } { profil.nama }.
+          </p>
+          <p className="font-mono">Next.js · Tailwind CSS · Motion</p>
+        </div>
       </footer>
 
-      {/* Chat Widget dipanggil di sini agar tetap mengambang di pojok kanan bawah */}
-      <div className="print:hidden">
-        <ChatWidget />
-      </div>
+      <ChatWidget />
     </div>
   );
 }

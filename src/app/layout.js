@@ -1,28 +1,40 @@
-// src/app/layout.js
 import "./globals.css";
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import Navbar from "../components/Navbar";
-import { ThemeProvider } from "../components/ThemeProvider"; // Import provider
+import { ThemeProvider } from "../components/ThemeProvider";
 import { LanguageProvider } from "../i18n";
 
-const inter = Inter({ subsets: ["latin"] });
+const jakarta = Plus_Jakarta_Sans( {
+  subsets: [ "latin" ],
+  variable: "--font-jakarta",
+  display: "swap",
+} );
+
+const jetbrains = JetBrains_Mono( {
+  subsets: [ "latin" ],
+  variable: "--font-jetbrains",
+  display: "swap",
+} );
 
 export const metadata = {
-  title: "Portofolio Data & AI",
-  description: "Portofolio Profesional",
+  title: "Muhammad Faris Akbar — Data & AI Engineer Portfolio",
+  description:
+    "Portfolio Muhammad Faris Akbar: Data Engineering pipelines, Machine Learning & Deep Learning models, BI dashboards, dan publikasi ilmiah (IEEE & SINTA).",
 };
 
-export default function RootLayout({ children }) {
+export default function RootLayout ( { children } )
+{
   return (
-    // Hapus class bg-slate-950 dari tag html jika ada
-    <html lang="id" className="scroll-smooth" suppressHydrationWarning>
-      <body
-        className={`${inter.className} bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-200 transition-colors duration-300`}
-      >
+    <html
+      lang="id"
+      className={ `${ jakarta.variable } ${ jetbrains.variable }` }
+      suppressHydrationWarning
+    >
+      <body className="min-h-dvh bg-slate-50 text-slate-900 antialiased selection:bg-blue-700 selection:text-white dark:bg-slate-950 dark:text-slate-100 dark:selection:bg-blue-500 dark:selection:text-slate-950">
         <ThemeProvider>
           <LanguageProvider>
             <Navbar />
-            {children}
+            { children }
           </LanguageProvider>
         </ThemeProvider>
       </body>

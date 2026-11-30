@@ -1,23 +1,27 @@
-// src/components/PrintButton.js
 "use client";
 
 import { useReactToPrint } from "react-to-print";
 import { Printer } from "lucide-react";
+import { motion } from "motion/react";
+import { CARD_SPRING } from "./MotionPrimitives";
 
-export default function PrintButton({ contentRef }) {
-    // Hook untuk menangani proses print
-    const handlePrint = useReactToPrint({
-        contentRef, // Mengambil referensi konten yang mau diprint
-        documentTitle: "Portofolio - Muhammad Faris Akbar",
-        onAfterPrint: () => console.log("Berhasil diprint!"),
-    });
+export default function PrintButton ( { contentRef, label = "Save as PDF" } )
+{
+    const handlePrint = useReactToPrint( {
+        contentRef,
+        documentTitle: "Portfolio - Muhammad Faris Akbar",
+    } );
 
     return (
-        <button
-            onClick={handlePrint}
-            className="flex items-center gap-2 bg-slate-800 text-slate-200 border border-slate-700 px-6 py-3 rounded-full hover:bg-slate-700 hover:text-white transition font-semibold text-xs md:text-sm shadow-lg"
+        <motion.button
+            type="button"
+            onClick={ handlePrint }
+            whileTap={ { scale: 0.98 } }
+            transition={ CARD_SPRING }
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white pl-3.5 pr-4 text-sm font-medium text-slate-900 shadow-xs hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-800"
         >
-            <Printer size={18} /> Save as PDF
-        </button>
+            <Printer className="size-4 text-slate-500 dark:text-slate-400" strokeWidth={ 1.75 } />
+            <span>{ label }</span>
+        </motion.button>
     );
 }
